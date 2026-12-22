@@ -16,14 +16,21 @@ Your browser opens at <http://localhost:4321>.
 
 The first load takes a few seconds while it fetches the feeds.
 
-## Put it on the web (free, no login for students)
+## Live site (GitHub Pages)
 
-Students just open a URL — nothing to install, no sign-up. The hosted site is
-plain static files, and GitHub's free servers rebuild it **every day at 07:00 IST**
-(and whenever you push) using `.github/workflows/deploy.yml`, so nobody's computer
-needs to stay on.
+**https://soorya005.github.io/Pulse/** — already deployed and public, no login
+for students. Repo: <https://github.com/Soorya005/Pulse>.
 
-1. Create a **public** repository on GitHub (e.g. `pulse-current-affairs`).
+The hosted site is plain static files, and GitHub's free servers rebuild it
+**every day at 07:00 IST** (and whenever you push) using
+`.github/workflows/deploy.yml`, so nobody's computer needs to stay on. The
+local git repo is already set up with `origin` pointing at the repo above —
+push to `main` (or click **Run workflow** in the repo's **Actions** tab) to
+publish any change.
+
+If you ever recreate the site elsewhere:
+
+1. Create a **public** repository on GitHub.
    In the repo: **Settings → Pages → Build and deployment → Source: GitHub Actions**.
 2. In this folder, push the code:
    ```
@@ -31,12 +38,12 @@ needs to stay on.
    git add .
    git commit -m "Pulse: daily current affairs"
    git branch -M main
-   git remote add origin https://github.com/<your-username>/pulse-current-affairs.git
+   git remote add origin https://github.com/<your-username>/<repo>.git
    git push -u origin main
    ```
 3. Open the repo's **Actions** tab. "Update digest and deploy" runs on the push
    (or click **Run workflow**). When it turns green, the site is live at
-   `https://<your-username>.github.io/pulse-current-affairs/` — share that link.
+   `https://<your-username>.github.io/<repo>/` — share that link.
 
 How the hosted version behaves:
 
