@@ -3,7 +3,7 @@
   "version": "1.0.0",
   "private": true,
   "type": "module",
-  "description": "Daily current affairs digest for school students, UPSC and quiz preparation",
+  "description": "Daily current affairs digest for school students and exam preparation",
   "scripts": {
     "start": "node server.js",
     "site": "node scripts/build-site.js",

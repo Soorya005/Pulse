@@ -1,7 +1,7 @@
 # Pulse — Daily Current Affairs
 
 A local web app that collects the day's most exam-worthy news and turns it into a
-digest and a one-line revision sheet. Built for school students and UPSC / quiz
+digest and a one-line revision sheet. Built for school students and exam
 aspirants.
 
 No accounts, no API keys, no npm packages. It runs on your machine and stores each
@@ -99,7 +99,7 @@ Every feed is fetched in parallel, then:
 2. **De-duplicated** — the same story from three outlets appears once.
 3. **Categorised** — matched against subject keyword rules, falling back to the feed's section.
 4. **Ranked** — weighted by source quality, exam keywords (schemes, courts, RBI, ISRO,
-   UN, climate…) and freshness, with penalties for galleries, quizzes, gadget reviews,
+   UN, climate…) and freshness, with penalties for galleries, puzzles, gadget reviews,
    celebrity and crime filler.
 5. **Balanced** — capped per source and per category so one outlet can't dominate.
 
