@@ -1,0 +1,57 @@
+name: Update digest and deploy
+
+# Rebuilds the digest every day at 07:00 IST and publishes it to GitHub Pages.
+# Also runs when you push to main/master, or manually from the Actions tab.
+
+on:
+  schedule:
+    - cron: "30 1 * * *"   # 01:30 UTC = 07:00 India time
+  workflow_dispatch:
+  push:
+    branches: [main, master]
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      # Keeps the last 30 days of digests between runs so the archive dropdown works.
+      - name: Restore digest archive
+        uses: actions/cache@v4
+        with:
+          path: data
+          key: pulse-data-${{ github.run_id }}
+          restore-keys: pulse-data-
+
+      - name: Build today's digest
+        run: node scripts/build-site.js
+
+      - uses: actions/configure-pages@v5
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: dist
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4
