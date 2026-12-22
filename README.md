@@ -1,8 +1,8 @@
 # Pulse — Daily Current Affairs
 
 A local web app that collects the day's most exam-worthy news and turns it into a
-digest, a one-line revision sheet, and an auto-generated quiz. Built for school
-students and UPSC / quiz aspirants.
+digest and a one-line revision sheet. Built for school students and UPSC / quiz
+aspirants.
 
 No accounts, no API keys, no npm packages. It runs on your machine and stores each
 day's digest as a JSON file you can revisit later.
@@ -54,7 +54,7 @@ How the hosted version behaves:
   the last 30 days (kept between runs with `actions/cache`).
 - If a day's fetch fails, the build stops and the previously deployed site stays
   online.
-- Saved stories, quiz progress and theme live in each visitor's own browser
+- Saved stories and theme live in each visitor's own browser
   (`localStorage`) — no accounts, no cookies, no tracking.
 - Change the update time by editing the `cron:` line in the workflow (it is in UTC;
   `30 1 * * *` = 07:00 IST). GitHub may start scheduled runs a few minutes late,
@@ -81,9 +81,6 @@ short summary, the source, a "GS paper" hint and topic tags. The top six are mar
 
 **Revision** — The same day as compact one-liners grouped by subject. Use the
 Print button to save it as a PDF and revise offline.
-
-**Quiz** — Up to 10 fill-in-the-blank MCQs generated from today's headlines
-("The ______ mission: ISRO completes…"). Answers link back to the source story.
 
 **Saved** — Star any story to keep it. Saved stories persist across days in your
 browser, so your revision list doesn't disappear when the digest rolls over.

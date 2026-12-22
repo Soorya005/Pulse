@@ -17,7 +17,6 @@ const state = {
   query: '',
   view: 'digest',
   saved: [],
-  quiz: null,
   loading: true,
   error: null,
   dates: [],
@@ -110,7 +109,6 @@ function applyDigest(data) {
   state.cats = data.categories || {};
   state.order = data.order || Object.keys(state.cats);
   state.date = data.date;
-  state.quiz = null;
 }
 
 async function refreshDigest() {
@@ -241,10 +239,6 @@ function renderContent() {
       esc(state.error),
       '<button type="button" class="btn primary" data-retry>Try again</button>'
     );
-    return;
-  }
-  if (state.view === 'quiz') {
-    renderQuiz();
     return;
   }
 
@@ -400,264 +394,6 @@ function revisionHTML(items) {
     </div>`;
 }
 
-/* ─────────────────────────────  Quiz view  ───────────────────────────── */
-
-const CONNECTORS = new Set(['of', 'the', 'and', 'for', 'in', 'on', 'to', 'with', 'from', 'by', 'at', 'as', 'vs', 'de', 'al', 'bin', 'van', 'von', 'da', 'del', 'la', 'le', '&']);
-const MONTHS = new Set(('january february march april may june july august september october november december ' +
-  'jan feb mar apr jun jul aug sep sept oct nov dec monday tuesday wednesday thursday friday saturday sunday').split(' '));
-const BAD_WORDS = new Set(('india indian new top why how what who when where govt government centre center state states country world ' +
-  'people year years today tomorrow yesterday report reports news live update updates watch video photos opinion editorial ' +
-  'explainer explained analysis review first last next big major key full list check here there this that these those it its ' +
-  'we you they he she his her their our your my i a an as at by from into onto over under after before amid against between ' +
-  'during through across about around with without within upon via per vs v s t no not yes all any some more most less least ' +
-  'very just also only even still yet now then than so too both each every either neither another such same other others ' +
-  'one two three four five six seven eight nine ten hundred thousand million billion lakh crore cent says said will would ' +
-  'can could may might must should').split(' '));
-
-function renderQuiz() {
-  if (!state.quiz) {
-    const pool = currentItems();
-    state.quiz = {
-      questions: makeQuiz(pool.length >= 6 ? pool : state.digest?.items || []),
-      index: 0,
-      score: 0,
-      picked: null,
-      log: []
-    };
-  }
-
-  const quiz = state.quiz;
-  if (!quiz.questions.length) {
-    content.innerHTML = stateHTML(
-      '\u{1f9e0}',
-      'Not enough stories for a quiz',
-      'The quiz needs a few more varied headlines. Try the All tab, or refresh for newer stories.',
-      '<button type="button" class="btn" data-cat="all">Show all stories</button>'
-    );
-    return;
-  }
-
-  if (quiz.index >= quiz.questions.length) {
-    content.innerHTML = quizResultHTML(quiz);
-    return;
-  }
-
-  const q = quiz.questions[quiz.index];
-  const answered = quiz.picked !== null;
-  const letters = ['A', 'B', 'C', 'D'];
-
-  const options = q.options.map((opt, i) => {
-    let cls = 'option';
-    if (answered) {
-      if (i === q.correct) cls += ' correct';
-      else if (i === quiz.picked) cls += ' wrong';
-      else cls += ' dim';
-    }
-    return `<button type="button" class="${cls}" data-answer="${i}" ${answered ? 'disabled' : ''}>
-      <span class="key">${letters[i]}</span>
-      <span>${esc(opt)}</span>
-    </button>`;
-  }).join('');
-
-  const feedback = answered
-    ? `<div class="quiz-feedback ${quiz.picked === q.correct ? 'ok' : 'bad'}">
-         <strong>${quiz.picked === q.correct ? '\u2713 Correct' : `\u2717 The answer is \u201c${esc(q.answer)}\u201d`}</strong>
-         <a href="${esc(q.item.link)}" target="_blank" rel="noopener noreferrer">Read: ${esc(q.item.title)}</a>
-         <div class="muted" style="margin-top:4px;font-size:12.5px">${esc(q.item.source)} \u00b7 ${esc(state.cats[q.item.category]?.label || '')}</div>
-       </div>`
-    : '';
-
-  const isLast = quiz.index === quiz.questions.length - 1;
-
-  content.innerHTML = `
-    <div class="quiz">
-      <div class="quiz-card">
-        <div class="quiz-top">
-          <span>Question ${quiz.index + 1} of ${quiz.questions.length}</span>
-          <span class="score">${quiz.score} correct</span>
-        </div>
-        <div class="progress"><span style="width:${(quiz.index / quiz.questions.length) * 100}%"></span></div>
-        <p class="quiz-label">Fill in the blank</p>
-        <h2 class="quiz-q">${esc(q.question).replace('______', '<span class="blank">______</span>')}</h2>
-        <div class="options">${options}</div>
-        ${feedback}
-        <div class="quiz-actions">
-          ${answered
-            ? `<button type="button" class="btn primary" data-next>${isLast ? 'See results' : 'Next question'} \u2192</button>`
-            : '<span class="muted" style="font-size:13px">Pick an option to check your answer</span>'}
-        </div>
-      </div>
-    </div>`;
-}
-
-function quizResultHTML(quiz) {
-  const total = quiz.questions.length;
-  const pct = Math.round((quiz.score / total) * 100);
-  let verdict = 'Keep going — a daily skim builds real recall.';
-  if (pct >= 90) verdict = 'Outstanding. This is prelims-level recall.';
-  else if (pct >= 70) verdict = 'Strong. Revise the misses once more tonight.';
-  else if (pct >= 50) verdict = 'Decent start. Read the sources for the ones you missed.';
-
-  const review = quiz.log.map(entry => `
-    <li>
-      <span class="${entry.ok ? 'ok' : 'no'}">${entry.ok ? '\u2713' : '\u2717'}</span>
-      <b>${esc(entry.q.answer)}</b> \u2014 ${esc(entry.q.item.title)}
-    </li>`).join('');
-
-  return `
-    <div class="quiz">
-      <div class="quiz-card quiz-result">
-        <div class="big">${quiz.score}<span style="font-size:26px;opacity:.5">/${total}</span></div>
-        <h3>${pct >= 70 ? 'Well done!' : 'Quiz complete'}</h3>
-        <p>${verdict}</p>
-        <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap">
-          <button type="button" class="btn primary" data-restart>Try a new quiz</button>
-          <button type="button" class="btn" data-view-jump="digest">Back to digest</button>
-        </div>
-        <ul class="review-list">${review}</ul>
-      </div>
-    </div>`;
-}
-
-function makeQuiz(items) {
-  const prepared = [];
-  for (const item of items) {
-    if (!item.title || item.title.length > 150) continue;
-    if (/\b(live|watch|video|photos?|in pics)\b/i.test(item.title)) continue;
-    const ans = extractAnswer(item.title);
-    if (ans) prepared.push({ item, ans });
-  }
-
-  const pools = { text: [], number: [] };
-  for (const p of prepared) pools[p.ans.type].push(p);
-
-  const questions = [];
-  const used = new Set();
-
-  for (const p of shuffle(prepared.slice())) {
-    if (questions.length >= 10) break;
-    if (used.has(p.item.id)) continue;
-
-    const others = pools[p.ans.type].filter(o =>
-      o.item.id !== p.item.id &&
-      o.ans.value !== p.ans.value &&
-      !o.item.title.includes(p.ans.value) &&
-      !p.item.title.includes(o.ans.value)
-    );
-    if (others.length < 3) continue;
-
-    // Prefer distractors from the same subject, then the closest in shape
-    // (length + word count) so the options feel like a real exam question.
-    const sameCat = others.filter(o => o.item.category === p.item.category);
-    const pool = sameCat.length >= 3 ? sameCat : others;
-    const shape = o =>
-      Math.abs(o.ans.value.length - p.ans.value.length) +
-      Math.abs(o.ans.value.split(/\s+/).length - p.ans.value.split(/\s+/).length) * 6;
-    const nearest = pool.slice().sort((a, b) => shape(a) - shape(b)).slice(0, 6);
-    const distractors = shuffle(nearest).slice(0, 3).map(o => o.ans.value);
-    const options = shuffle([p.ans.value, ...distractors]);
-    const correct = options.indexOf(p.ans.value);
-
-    questions.push({
-      item: p.item,
-      question: p.item.title.replace(p.ans.value, '______'),
-      answer: p.ans.value,
-      options,
-      correct
-    });
-    used.add(p.item.id);
-  }
-
-  return questions;
-}
-
-// Pull the single most "quiz-worthy" name / number out of a headline.
-// Works on runs of capitalised words (Unicode-aware), allowing short connectors
-// like "of / the / and" between them, and on numeric runs such as "26/11".
-function extractAnswer(title) {
-  if (!title || title.includes('______')) return null;
-
-  const tokenRe = /[\p{L}][\p{L}\p{N}'\u2019.\-]*|\d+(?:[.,]\d+)?/gu;
-  const toks = [...title.matchAll(tokenRe)].map(m => ({ w: m[0], s: m.index, e: m.index + m[0].length }));
-
-  const spans = [];
-  let cur = null;
-  const close = () => { if (cur) { spans.push(cur); cur = null; } };
-
-  for (let i = 0; i < toks.length; i++) {
-    const t = toks[i];
-    const prev = cur ? toks[cur.end] : null;
-    // Only a single space may join two tokens; punctuation like ", " ends the run.
-    const adjacent = !!prev && t.s - prev.e <= 1;
-    const isCap = /^\p{Lu}/u.test(t.w);
-    const isNum = /^\d/.test(t.w);
-    const isConn = cur && adjacent && CONNECTORS.has(t.w.toLowerCase());
-
-    if (isCap || isNum) {
-      if (!cur) {
-        cur = { start: i, end: i, lastWasConn: false };
-      } else if (adjacent && !(isNum && cur.lastWasConn)) {
-        // "Australia in 15" should not become one answer: a number after a
-        // connector starts a fresh span.
-        cur.end = i;
-        cur.lastWasConn = false;
-      } else {
-        close();
-        cur = { start: i, end: i, lastWasConn: false };
-      }
-    } else if (isConn) {
-      cur.end = i;
-      cur.lastWasConn = true;
-    } else {
-      close();
-    }
-  }
-  close();
-
-  const isBad = t =>
-    BAD_WORDS.has(t.w.toLowerCase()) ||
-    MONTHS.has(t.w.toLowerCase()) ||
-    CONNECTORS.has(t.w.toLowerCase());
-
-  let best = null;
-  for (const span of spans) {
-    let a = span.start;
-    let b = span.end;
-    while (a <= b && isBad(toks[a])) a++;
-    while (b >= a && isBad(toks[b])) b--;
-    if (a > b) continue;
-
-    const value = title.slice(toks[a].s, toks[b].e);
-    if (value.length < 3 || value.length > 44) continue;
-    if (value.length > title.length * 0.6) continue; // never blank out most of the headline
-    if (title[toks[b].e] === ':') continue;          // "Label: ..." prefixes make poor blanks
-    if (title.indexOf(value) !== title.lastIndexOf(value)) continue;
-    if (/^(19|20)\d{2}$/.test(value)) continue;
-    if (/^\d{1,2},? \d{4}$/.test(value)) continue;
-    if (/^\d+$/.test(value) && value.length < 3) continue;
-
-    const words = value.split(/\s+/).length;
-    let score = 0;
-    if (words >= 2) score += 3;
-    if (/^\p{Lu}{2,}/u.test(value)) score += 3;          // acronym: ISRO, GST
-    if (/\d/.test(value)) score += 2;                     // contains a number
-    if (/\p{Ll}\p{Lu}/u.test(value)) score += 2;          // camelCase: SpaceX, YouTube
-    if (value.length >= 6) score += 1;
-    if (value.length >= 7) score += 2;
-    if (value.length >= 12) score += 1;
-    if (toks[a].s === 0) score += 3;                      // sentence subject
-
-    const isNumber = /^\d/.test(value);
-    if (score < (isNumber ? 2 : 3)) continue;
-
-    if (!best || score > best.score) {
-      best = { value, score, type: isNumber ? 'number' : 'text' };
-    }
-  }
-
-  return best ? { value: best.value, type: best.type } : null;
-}
-
 /* ─────────────────────────────  Events  ───────────────────────────── */
 
 function bindUI() {
@@ -683,7 +419,6 @@ function bindUI() {
     const btn = e.target.closest('[data-cat]');
     if (!btn) return;
     state.category = btn.dataset.cat;
-    if (state.view === 'quiz') state.quiz = null;
     renderTabs();
     renderContent();
     content.scrollIntoView({ block: 'start', behavior: 'smooth' });
@@ -695,7 +430,6 @@ function bindUI() {
     const value = e.target.value;
     searchTimer = setTimeout(() => {
       state.query = value;
-      if (state.view === 'quiz') state.quiz = null;
       renderContent();
     }, 120);
   });
@@ -718,32 +452,6 @@ function bindUI() {
     const copy = e.target.closest('[data-copy]');
     if (copy) {
       copyHeadline(copy.dataset.copy, copy);
-      return;
-    }
-
-    const answer = e.target.closest('[data-answer]');
-    if (answer) {
-      answerQuestion(Number(answer.dataset.answer));
-      return;
-    }
-
-    if (e.target.closest('[data-next]')) {
-      state.quiz.index++;
-      state.quiz.picked = null;
-      renderContent();
-      content.scrollIntoView({ block: 'start', behavior: 'smooth' });
-      return;
-    }
-
-    if (e.target.closest('[data-restart]')) {
-      state.quiz = null;
-      renderContent();
-      return;
-    }
-
-    const jump = e.target.closest('[data-view-jump]');
-    if (jump) {
-      switchView(jump.dataset.viewJump);
       return;
     }
 
@@ -798,7 +506,6 @@ function bindUI() {
 
 function switchView(view) {
   state.view = view;
-  if (view === 'quiz') state.quiz = null;
   for (const btn of document.querySelectorAll('#views button')) {
     btn.classList.toggle('active', btn.dataset.view === view);
   }
@@ -844,17 +551,6 @@ async function copyHeadline(id, button) {
   } catch {
     toast('Could not copy');
   }
-}
-
-function answerQuestion(index) {
-  const quiz = state.quiz;
-  if (!quiz || quiz.picked !== null) return;
-  const q = quiz.questions[quiz.index];
-  quiz.picked = index;
-  const ok = index === q.correct;
-  if (ok) quiz.score++;
-  quiz.log.push({ q, ok });
-  renderContent();
 }
 
 function exportMarkdown() {
@@ -959,12 +655,4 @@ function timeAgo(iso) {
   if (hours < 24) return `${hours} hr ago`;
   const days = Math.round(diff / 864e5);
   return days === 1 ? 'yesterday' : `${days} days ago`;
-}
-
-function shuffle(list) {
-  for (let i = list.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
-    [list[i], list[j]] = [list[j], list[i]];
-  }
-  return list;
 }
