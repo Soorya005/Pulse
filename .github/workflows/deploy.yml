@@ -23,15 +23,15 @@ jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: 22
 
       # Keeps the last 30 days of digests between runs so the archive dropdown works.
       - name: Restore digest archive
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: data
           key: pulse-data-${{ github.run_id }}
@@ -40,9 +40,9 @@ jobs:
       - name: Build today's digest
         run: node scripts/build-site.js
 
-      - uses: actions/configure-pages@v5
+      - uses: actions/configure-pages@v6
 
-      - uses: actions/upload-pages-artifact@v3
+      - uses: actions/upload-pages-artifact@v5
         with:
           path: dist
 
@@ -54,4 +54,4 @@ jobs:
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - id: deployment
-        uses: actions/deploy-pages@v4
+        uses: actions/deploy-pages@v5
